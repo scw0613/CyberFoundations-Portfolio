@@ -2,7 +2,7 @@
 
 **Student Name:** Selerya Ward
 
-**Date Completed:** 10/18/26
+**Date Completed:** 12/26/2026
 
 **Module:** 1 — Digital Infrastructure & CLI | **Week:** 4  
 **Submission Path:** `week-04/labs/lab-01-file-permissions.md`
@@ -67,11 +67,11 @@ ls -l
 Output (the full listing):
 
 ```
--rw-r--r-- 1 morgan foundry   82 badge-codes.txt
--rw-r--r-- 1 morgan foundry   66 cleanup.sh
--rw-rw-rw- 1 morgan foundry  151 master-inventory.txt
--rw-r--r-- 1 morgan foundry   66 shift-notes.txt
--rw-r--r-- 1 morgan foundry   49 supply-list.txt
+-rw-r--r-- 1 morgan foundry    82 badge-codes.txt
+-rw-r--r-- 1 morgan foundry    66 cleanup.sh
+-rw-rw-rw- 1 morgan foundry   151 master-inventory.txt
+-rw-r--r-- 1 morgan foundry    66 shift-notes.txt
+-rw-r--r-- 1 morgan foundry    49 supply-list.txt
 ```
 
 ### Step 2 — Decode One File Completely
@@ -83,13 +83,15 @@ Pick any one file from your listing and decode its full permission string, audie
 The file and its permission string:
 
 ```
-cleanup.sh -rw-r--r--
+file: cleanup.sh; permissions: -rw-r--r-- 
 ```
 
 Your plain-English decode:
 
 ```
-The owner can access the file (read) and also make changes (write). The group can read the file only. Everyone else can read the file only.
+The owner can read and edit the file, but they cannot execute the file.
+The group can only read the file; they cannot edit or execute the file.
+All other users can only read the file; no other permissions are allowed.
 ```
 
 ### Step 3 — Find the Problem File
@@ -101,7 +103,7 @@ One file in this folder is dramatically more permissive than it should be — ev
 The most permissive file and why you flagged it:
 
 ```
-master-inventory.txt was flagged because owner, group, and everyone else has access to read and write access to the file. This is an open door that needs to be corrected.
+The concerning file is master-inventory.txt with -rw-rw-rw- permissions. This means that the file owner, the group, and all other users have both read and write access. This is more access than is needed.
 ```
 
 ---
@@ -122,18 +124,40 @@ This is your first time changing permissions, so we follow THE GATEKEEPER'S RULE
 Commands you ran (in order, including both ls -l checks):
 
 ```
-ls -l
-chmod g-w master-inventory.txt
-ls -l
-chmod 640 master.inventory.txt
-ls -l
+Before any changes:
+morgan@foundry:/home/morgan/badge-office$ ls -l
+-rw-r--r-- 1 morgan foundry    82 badge-codes.txt
+-rw-r--r-- 1 morgan foundry    66 cleanup.sh
+-rw-rw-rw- 1 morgan foundry   151 master-inventory.txt
+-rw-r--r-- 1 morgan foundry    66 shift-notes.txt
+-rw-r--r-- 1 morgan foundry    49 supply-list.txt
+
+morgan@foundry:/home/morgan/badge-office$ chmod g-w master-inventory.txt (group loses write access)
+morgan@foundry:/home/morgan/badge-office$ ls -l (Confirm first change)
+-rw-r--r-- 1 morgan foundry    82 badge-codes.txt
+-rw-r--r-- 1 morgan foundry    66 cleanup.sh
+-rw-r--rw- 1 morgan foundry   151 master-inventory.txt
+-rw-r--r-- 1 morgan foundry    66 shift-notes.txt
+-rw-r--r-- 1 morgan foundry    49 supply-list.txt
+
+morgan@foundry:/home/morgan/badge-office$ chmod o-rw master-inventory.txt (other users lose read & write access)
+
+morgan@foundry:/home/morgan/badge-office$ ls -l (Confirm all changes made)
+-rw-r--r-- 1 morgan foundry    82 badge-codes.txt
+-rw-r--r-- 1 morgan foundry    66 cleanup.sh
+-rw-r----- 1 morgan foundry   151 master-inventory.txt
+-rw-r--r-- 1 morgan foundry    66 shift-notes.txt
+-rw-r--r-- 1 morgan foundry    49 supply-list.txt
+
+Owner has read & write access; group has read-only, other users have no access to the master-inventory file.
 ```
 
 The file's permission string BEFORE and AFTER:
 
 ```
-(before) -rw-rw-rw-
-(after)  -rw-r-----
+Before: -rw-rw-rw-
+
+After:  -rw-r-----
 ```
 
 ### Step 2 — Make a Script Runnable
@@ -148,15 +172,18 @@ Commands you ran:
 
 ```
 ls -l
-chmod 744 cleanup.sh
+chmod u+x cleanup.sh
 ls -l
-
 ```
 
 Output (the script's corrected permission string):
 
 ```
--rwx-r--r-
+-rw-r--r-- 1 morgan foundry    82 badge-codes.txt
+-rwxr--r-- 1 morgan foundry    66 cleanup.sh
+-rw-rw-rw- 1 morgan foundry   151 master-inventory.txt
+-rw-r--r-- 1 morgan foundry    66 shift-notes.txt
+-rw-r--r-- 1 morgan foundry    49 supply-list.txt
 ```
 
 ### Step 3 — Protect the Secrets File
@@ -180,7 +207,11 @@ ls -l
 Output (the corrected permission string):
 
 ```
--rw-r-----
+-rw-r----- 1 morgan foundry    82 badge-codes.txt
+-rw-r--r-- 1 morgan foundry    66 cleanup.sh
+-rw-rw-rw- 1 morgan foundry   151 master-inventory.txt
+-rw-r--r-- 1 morgan foundry    66 shift-notes.txt
+-rw-r--r-- 1 morgan foundry    49 supply-list.txt
 ```
 
 ### Step 4 — Capture Your Audit Evidence (REQUIRED screenshot)
@@ -236,7 +267,7 @@ Take the access entry from your output and translate it into plain English, the 
 Your plain-English translation:
 
 ```
-Morgan as the owner, has access to read and write to the file. The group may read the file only. Everyone else may read the file only.
+This is a file, represented by the dash at the beginning of the line. The owner of the file has read and write permissions. Users in the group have read-only access to the file. In addition, all other users have read-only access to the file.
 ```
 
 ---
@@ -246,25 +277,27 @@ Morgan as the owner, has access to read and write to the file. The group may rea
 **Analysis Question 1.** In Part A you found the problem file by scanning the *other* triplet. Why is the "other" audience usually the most important one to audit first on a shared system? *(Minimum 2 sentences.)*
 
 ```
-(your answer here — minimum 2 sentences)
+The 'other' audience is the most important one to consider since it can be easily forgotten, but covers the largest audience of people. It can represent an unlocked door that is just waiting to be attacked, as opposed to a weakness that can be exploited. Just as someone wouldn't leave their front door unlocked and open if they left home, the same is true for files in a system. 
 ```
 
 **Analysis Question 2.** THE GATEKEEPER'S RULE requires a check before *and* after every change, even though `chmod` rarely fails. What does the *before* check protect you from, and what does the *after* check protect you from? *(Minimum 2 sentences.)*
 
 ```
-(your answer here — minimum 2 sentences)
+The check before confirms the state of the files before changes have been made. The check afterwards confirms that the intended checks were made. This premise applies the 'measure twice, cut once' principle. In addition, it is a good foundational habit to build to confirm location, file name, and changes to be made before making any changes.
 ```
 
 **Analysis Question 3.** Lesson 1 called least privilege "granting what's needed and revoking the rest." Pick one of your three fixes from Part B and explain it in least-privilege terms: what was granted that wasn't needed, and who could have taken advantage? *(Minimum 3 sentences.)*
 
 ```
-(your answer here — minimum 3 sentences)
+Fave fix applied - remove read/write access from the 'other' group of the master-inventory.txt file.
+ 
+This is an example of a file that all users should not have both read & write access to. It's a file that should have restricted access. Anyone looking to be dishonest could have taken advantage. Someone could steal items from the inventory, and then edit the file to hide their tracks. Someone else could possibly read the file to know inventory numbers, and use it to their advantage somehow.
 ```
 
 **Analysis Question 4.** Windows ACLs can name specific people; Linux permissions use three fixed audiences. Describe one situation where the Windows approach would be genuinely more useful — and one cost of that extra flexibility. *(Minimum 2 sentences.)*
 
 ```
-(your answer here — minimum 2 sentences)
+When viewing files that should be restrictive, like personnel files, for instance, it's especially useful to know the specific names or user names that have the access. This prevents a level of research necessary to identify users with access to a file; Windows identifies the specific users. One cost of that flexibility may be anonymity. While Linux only displays groups, Windows removes that feature by showing specific user information. Someone could then see specific users that have access to files and exploit that access.
 ```
 
 ---
@@ -273,23 +306,23 @@ Morgan as the owner, has access to read and write to the file. The group may rea
 
 - [x] Full `ls -l` listing recorded (Part A, Step 1)
 
-- [ ] One file fully decoded in plain English, all three audiences (Part A, Step 2)
+- [x] One file fully decoded in plain English, all three audiences (Part A, Step 2)
 
-- [ ] Problem file identified with evidence from its permission string (Part A, Step 3)
+- [x] Problem file identified with evidence from its permission string (Part A, Step 3)
 
-- [ ] Problem file locked down with before/after `ls -l` checks recorded (Part B, Step 1)
+- [x] Problem file locked down with before/after `ls -l` checks recorded (Part B, Step 1)
 
-- [ ] Script made owner-executable and verified (Part B, Step 2)
+- [x] Script made owner-executable and verified (Part B, Step 2)
 
-- [ ] Secrets file protected from other's read and verified (Part B, Step 3)
+- [x] Secrets file protected from other's read and verified (Part B, Step 3)
 
 - [x] **REQUIRED:** `cli-permissions-audit.png` (BEFORE listing, all fixes, AFTER listing) uploaded to `assets/screenshots/week-04/` and its link pasted in the screenshot box below (Part B, Step 4)
 
-- [ ] `Get-Acl shift-notes.txt` output recorded and the entry translated (Part C, PowerShell)
+- [x] `Get-Acl shift-notes.txt` output recorded and the entry translated (Part C, PowerShell)
 
-- [ ] All four Analysis Questions answered (minimum sentence counts met)
+- [x] All four Analysis Questions answered (minimum sentence counts met)
 
-- [ ] This file is committed to your portfolio repo at `week-04/labs/lab-01-file-permissions.md`
+- [x] This file is committed to your portfolio repo at `week-04/labs/lab-01-file-permissions.md`
 
 ---
 
